@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>テニミュ座席シミュレーター</title>
+    <style>
+        :root { --tenimyu-blue: #005caf; --win-color: #00ff00; --aisle-color: #ffd700; --bg-dark: #121212; --tweet-color: #1DA1F2; }
+        body { font-family: sans-serif; background-color: #f0f4f8; margin: 0; padding: 10px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        h1 { color: var(--tenimyu-blue); text-align: center; font-size: 1.2rem; border-bottom: 2px solid var(--tenimyu-blue); padding-bottom: 8px; letter-spacing: 1px; }
+        .setup-area { background: #f8faff; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #dce6f5; }
+        select, button { width: 100%; height: 42px; border-radius: 6px; border: 1px solid #ccc; font-size: 15px; margin-top: 5px; outline: none; -webkit-appearance: none; appearance: none; background-color: #fff; }
+        .apply-card { background: #fff; border: 1px solid #eee; padding: 12px; border-radius: 8px; margin-bottom: 10px; position: relative; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn-add { background: white; color: var(--tenimyu-blue); border: 1.5px dashed var(--tenimyu-blue); cursor: pointer; font-weight: bold; margin-bottom: 5px; }
+        .btn-draw { background: var(--tenimyu-blue); color: white; border: none; font-weight: bold; margin-top: 10px; cursor: pointer; font-size: 16px; transition: 0.2s; height: 50px; }
+        .btn-draw:hover { background: #00468c; }
+        
+        .result-summary { text-align: center; margin-top: 20px; padding: 20px; background: #fff; border: 2px solid #333; border-radius: 10px; display: none; }
+        .result-summary h2 { margin: 0 0 10px 0; font-size: 18px; color: #333; }
+        .result-summary .price { font-size: 26px; font-weight: bold; color: #e60000; margin: 10px 0; }
+        .btn-tweet { background: #000; color: white; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 12px; border-radius: 6px; font-size: 14px; }
+        
+        .result-item { padding: 15px; margin-top: 10px; border-radius: 6px; border-left: 6px solid #ccc; background: #f9f9f9; cursor: pointer; font-size: 14px; line-height: 1.5; }
+        .result-item.win { border-left-color: #ff4500; background: #fff; border: 1px solid #ffcdb2; border-left: 6px solid #ff4500; }
+        .aisle-badge { background: var(--aisle-color); color: #000; padding: 2px 6px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-left: 5px; }
+        
+        #venue-map { width: 100%; height: 500px; background: var(--bg-dark); margin-top: 20px; position: relative; display: none; border-radius: 10px; border: 4px solid #333; overflow-x: auto; }
+        .stage-box { width: 40%; height: 20px; background: #ddd; margin: 0 auto; text-align: center; font-size: 10px; line-height: 20px; border-radius: 0 0 8px 8px; font-weight: bold; color: #333; }
+        #seats-container { position: relative; width: 320px; height: 100%; margin: 0 auto; }
+        .seat { position: absolute; width: 4px; height: 4px; background: #333; border-radius: 1px; }
+        .seat.selected { background: var(--win-color); box-shadow: 0 0 10px var(--win-color); width: 6px; height: 6px; z-index: 10; border-radius: 50%; }
+        .map-info { position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.85); color: white; font-size: 12px; text-align: center; padding: 10px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>TICKET SIMULATOR</h1>
+    <div class="setup-area">
+        <label style="font-size: 12px; font-weight: bold; color: #555;">先行区分を選択</label>
+        <select id="entry-type" onchange="resetApplies()">
+            <option value="TSC">TSC先行</option>
+            <option value="TENIMO">テニモ先行</option>
+            <option value="PLAYGUIDE">一般先行</option>
+            <option value="TODAY">当日券</option>
+        </select>
+    </div>
+    
+    <div id="apply-list"></div>
+    <button class="btn-add" id="add-btn">＋ 公演を追加</button>
+    <button class="btn-draw" id="draw-btn">抽選を実行する</button>
+    
+    <div id="summary-area" class="result-summary">
+        <h2 id="summary-title">抽選結果サマリー</h2>
+        <div id="summary-text" style="font-weight: bold;"></div>
+        <div class="price" id="summary-price"></div>
+        <a href="#" id="tweet-btn" class="btn-tweet" target="_blank">結果をポストする</a>
+    </div>
+
+    <div id="results-area"></div>
+    
+    <div id="venue-map">
+        <div class="stage-box">STAGE</div>
+        <div id="seats-container"></div>
+        <div class="map-info" id="map-text"></div>
+    </div>
+</div>
+
+<script>
+// --- 会場構成 ---
+const VENUE_DATA = {
+    "SEINENKAN": { name: "日本青年館ホール", blocks: [
+        { id: "1階前方L", r: 8, c: 10, x: 30, y: 40, area: "F" }, { id: "1階前方C", r: 8, c: 18, x: 100, y: 40, area: "F" }, { id: "1階前方R", r: 8, c: 10, x: 220, y: 40, area: "F" },
+        { id: "1階後方L", r: 11, c: 10, x: 30, y: 110, area: "B" }, { id: "1階後方C", r: 11, c: 18, x: 100, y: 110, area: "B" }, { id: "1階後方R", r: 11, c: 10, x: 220, y: 110, area: "B" },
+        { id: "2階席", r: 10, c: 38, x: 45, y: 220, area: "U" }
+    ]},
+    "TACHIKAWA": { name: "TACHIKAWA STAGE GARDEN", blocks: [
+        { id: "1階前方", r: 10, c: 26, x: 80, y: 40, area: "F" }, { id: "1階後方", r: 15, c: 26, x: 80, y: 120, area: "B" },
+        { id: "2階サイドL", r: 15, c: 4, x: 20, y: 40, area: "S" }, { id: "2階サイドR", r: 15, c: 4, x: 270, y: 40, area: "S" },
+        { id: "2階センター", r: 8, c: 26, x: 80, y: 240, area: "U" }
+    ]},
+    "KARIYA": { name: "刈谷総合文化センター", blocks: [
+        { id: "前方L", r: 10, c: 8, x: 40, y: 40, area: "F" }, { id: "前方C", r: 10, c: 18, x: 90, y: 40, area: "F" }, { id: "前方R", r: 10, c: 8, x: 210, y: 40, area: "F" },
+        { id: "サイドL", r: 15, c: 3, x: 15, y: 120, area: "S" }, { id: "サイドR", r: 15, c: 3, x: 265, y: 120, area: "S" },
+        { id: "中央C", r: 15, c: 18, x: 90, y: 120, area: "B" }, { id: "後方C", r: 10, c: 20, x: 90, y: 240, area: "U" }
+    ]},
+    "BRILLIA": { name: "大阪(箕面) Brillia Hall", blocks: [
+        { id: "1階席", r: 20, c: 32, x: 60, y: 40, area: "F" },
+        { id: "2階席", r: 6, c: 32, x: 60, y: 190, area: "U" }, { id: "3階席", r: 6, c: 32, x: 60, y: 240, area: "U" }
+    ]},
+    "KURE": { name: "広島 呉信用金庫ホール", blocks: [
+        { id: "1階前方", r: 10, c: 30, x: 70, y: 40, area: "F" }, { id: "1階後方", r: 12, c: 30, x: 70, y: 120, area: "B" }, { id: "2階席", r: 8, c: 32, x: 60, y: 220, area: "U" }
+    ]},
+    "FUKUOKA": { name: "福岡市民ホール", blocks: [
+        { id: "1階センター", r: 25, c: 20, x: 100, y: 40, area: "F" }, { id: "1階サイド", r: 25, c: 20, x: 30, y: 40, area: "S" },
+        { id: "2階席", r: 8, c: 40, x: 40, y: 230, area: "U" }, { id: "3階席", r: 6, c: 40, x: 40, y: 290, area: "U" }
+    ]}
+};
+
+const PROB_BASE = {
+    TSC: { "SEINENKAN": {N:45,W:25,F:10}, "TACHIKAWA": {N:50,W:30,GF:13}, "KARIYA": {N:65,W:35,F:10}, "BRILLIA": {N:55,W:35,F:10}, "KURE": {N:70,W:35,F:10}, "FUKUOKA": {N:70,W:35,F:10} },
+    TENIMO: { "SEINENKAN": {N:10,W:5,F:3}, "TACHIKAWA": {N:10,W:3,GF:2}, "KARIYA": {N:20,W:5,F:4}, "BRILLIA": {N:17,W:12,F:3}, "KURE": {N:20,W:5,F:6}, "FUKUOKA": {N:20,W:5,F:5} }
+};
+
+let applyCount = 0;
+const TICKET_PRICE = 7800;
+const SYSTEM_FEE = 165; 
+
+function resetApplies() { 
+    document.getElementById('apply-list').innerHTML = ''; 
+    applyCount = 0; 
+    document.getElementById('summary-area').style.display = 'none';
+    document.getElementById('results-area').innerHTML = '';
+    document.getElementById('venue-map').style.display = 'none';
+    addApply(); 
+}
+
+function addApply() {
+    if (applyCount >= 10) return;
+    const entry = document.getElementById('entry-type').value;
+    applyCount++;
+    const card = document.createElement('div'); card.className = 'apply-card';
+    card.innerHTML = `<small style="color:#888;">第${applyCount}希望</small>
+        <div class="grid">
+        <select class="v-sel">${Object.keys(VENUE_DATA).map(k=>`<option value="${k}">${VENUE_DATA[k].name}</option>`).join('')}</select>
+        <select class="c-sel" ${entry==='TODAY'?'disabled':''}>${[1,2,3,4].map(n=>`<option value="${n}">${n}枚</option>`).join('')}</select>
+        <select class="d-sel" onchange="toggleT(this)"><option value="W">休日</option><option value="N">平日</option></select>
+        <select class="t-sel" onchange="checkMaxTickets(this)"><option value="N">通常</option><option value="F">千秋楽</option></select>
+        </div>`;
+    document.getElementById('apply-list').appendChild(card);
+}
+
+function toggleT(s){
+    const t = s.parentElement.querySelector('.t-sel'); 
+    t.innerHTML= s.value==="N" ? '<option value="N">通常</option>' : '<option value="N">通常</option><option value="F">千秋楽</option><option value="GF">大千秋楽</option>';
+    checkMaxTickets(t);
+}
+
+function checkMaxTickets(t){
+    const c = t.parentElement.querySelector('.c-sel');
+    if(t.value==="F" || t.value==="GF"){
+        if(parseInt(c.value)>2) c.value="2"; 
+        Array.from(c.options).forEach(o => o.disabled = parseInt(o.value)>2);
+    } else {
+        Array.from(c.options).forEach(o => o.disabled = false);
+    }
+}
+
+document.getElementById('add-btn').onclick = addApply;
+addApply();
+
+function generateSeat(vKey, entry, num) {
+    const v = VENUE_DATA[vKey];
+    for(let attempt = 0; attempt < 100; attempt++) {
+        let blocks = v.blocks.map((bl, i) => ({...bl, idx: i}));
+        if (entry === "TSC") blocks = blocks.filter(bl => bl.area !== "S");
+        else if (entry === "TENIMO") blocks = blocks.map(bl => ({...bl, w: bl.area === "F" ? 1 : 10}));
+        else if (entry === "PLAYGUIDE") blocks = blocks.map(bl => ({...bl, w: bl.area === "S" ? 25 : (bl.area === "F" ? 1 : 10)}));
+        else if (entry === "TODAY") blocks = blocks.filter(bl => bl.area !== "F");
+
+        const tw = blocks.reduce((s, bl) => s + (bl.w || 1), 0);
+        let rand = Math.random() * tw;
+        const b = blocks.find(bl => (rand -= (bl.w || 1)) <= 0);
+
+        let r = (entry === "TODAY") ? Math.floor(Math.random() * b.r) + 1 : 
+                (entry === "TSC" && b.area === "U" ? Math.floor(Math.random() * (b.r - 1)) + 1 : 
+                (b.area === "F" ? Math.floor(Math.random() * (b.r - 1)) + 2 : Math.floor(Math.random() * b.r) + 1));
+        
+        let c = Math.floor(Math.random() * (b.c - num + 1)) + 1;
+        let isAisle = (c === 1 || (c + num - 1) === b.c);
+        if ((entry === "TENIMO" || entry === "PLAYGUIDE" || entry === "TODAY") && isAisle && Math.random() < 0.8) continue;
+        return { blockIdx: b.idx, blockName: b.id, r, c, num, isAisle };
+    }
+}
+
+document.getElementById('draw-btn').onclick = function() {
+    const entryEl = document.getElementById('entry-type');
+    const entry = entryEl.value;
+    const entryName = entryEl.options[entryEl.selectedIndex].text;
+    const area = document.getElementById('results-area');
+    area.innerHTML = '';
+    
+    let winCount = 0;
+    let totalTickets = 0;
+    const cards = document.querySelectorAll('.apply-card');
+    
+    cards.forEach(card => {
+        const vKey = card.querySelector('.v-sel').value;
+        const pType = card.querySelector('.t-sel').value;
+        const dType = card.querySelector('.d-sel').value;
+        const num = (entry === 'TODAY') ? 1 : parseInt(card.querySelector('.c-sel').value);
+        
+        let base;
+        if (entry === "TODAY") base = 1;
+        else {
+            let lp = pType === "N" ? dType : pType;
+            if (entry === "TSC" || entry === "TENIMO") base = PROB_BASE[entry][vKey][lp] || 0;
+            else if (entry === "PLAYGUIDE") base = (PROB_BASE["TENIMO"][vKey][lp] || 0) * 1.2;
+        }
+
+        let finalProb = (base * [1.0, 1.0, 0.9, 0.75, 0.6][num]) / 100;
+        const isWin = Math.random() < finalProb;
+
+        const res = document.createElement('div');
+        res.className = `result-item ${isWin ? 'win' : ''}`;
+        if (isWin) {
+            winCount++;
+            totalTickets += num;
+            const seat = generateSeat(vKey, entry, num);
+            res.innerHTML = `<strong>【当選】</strong> ${VENUE_DATA[vKey].name} (${num}枚) ${seat.isAisle?'<span class="aisle-badge">通路席</span>':''}<br><small>座席詳細: ${seat.blockName} ${seat.r}列 ${seat.c}番〜 (座席表を表示)</small>`;
+            res.onclick = () => showMap(vKey, seat);
+        } else {
+            res.innerHTML = `<strong>【落選】</strong> ${VENUE_DATA[vKey].name} (${num}枚)<br><small>チケットをご用意することができませんでした</small>`;
+        }
+        area.appendChild(res);
+    });
+
+    const totalCost = (totalTickets * TICKET_PRICE) + ((entry === 'TENIMO' || entry === 'PLAYGUIDE') ? totalTickets * SYSTEM_FEE : 0);
+    const summaryArea = document.getElementById('summary-area');
+    summaryArea.style.display = 'block';
+    
+    document.getElementById('summary-text').innerText = `${cards.length}公演中 ${winCount}公演 当選 (計${totalTickets}枚)`;
+    document.getElementById('summary-price').innerText = winCount > 0 ? `合計決済額: ¥${totalCost.toLocaleString()}` : "決済なし";
+
+    let txt = `【テニミュ座席シミュレーター】\n${entryName}の結果：${cards.length}公演中【${winCount}公演】当選しました！\n💸合計決済額：${totalCost.toLocaleString()}円\n\n#テニミュ座席シミュレーター\n`;
+    document.getElementById('tweet-btn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`;
+};
+
+function showMap(vKey, seat) {
+    const map = document.getElementById('venue-map');
+    const container = document.getElementById('seats-container');
+    map.style.display = 'block'; container.innerHTML = '';
+    VENUE_DATA[vKey].blocks.forEach((b, bIdx) => {
+        for (let ri = 0; ri < b.r; ri++) {
+            for (let ci = 0; ci < b.c; ci++) {
+                const s = document.createElement('div'); s.className = 'seat';
+                s.style.top = (b.y + ri * 6) + 'px'; s.style.left = (b.x + ci * 6) + 'px';
+                if (bIdx === seat.blockIdx && ri === seat.r - 1 && ci >= seat.c - 1 && ci < seat.c - 1 + seat.num) s.className = 'seat selected';
+                container.appendChild(s);
+            }
+        }
+    });
+    document.getElementById('map-text').innerText = `${VENUE_DATA[vKey].name} : ${seat.blockName} ${seat.r}列 ${seat.c}番〜`;
+}
+</script>
+</body>
+</html>
