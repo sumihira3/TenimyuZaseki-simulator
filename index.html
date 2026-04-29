@@ -1,248 +1,473 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>テニミュ座席シミュレーター</title>
-    <style>
-        :root { --tenimyu-blue: #005caf; --win-color: #00ff00; --aisle-color: #ffd700; --bg-dark: #121212; --tweet-color: #1DA1F2; }
-        body { font-family: sans-serif; background-color: #f0f4f8; margin: 0; padding: 10px; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
-        h1 { color: var(--tenimyu-blue); text-align: center; font-size: 1.2rem; border-bottom: 2px solid var(--tenimyu-blue); padding-bottom: 8px; letter-spacing: 1px; }
-        .setup-area { background: #f8faff; padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #dce6f5; }
-        select, button { width: 100%; height: 42px; border-radius: 6px; border: 1px solid #ccc; font-size: 15px; margin-top: 5px; outline: none; -webkit-appearance: none; appearance: none; background-color: #fff; }
-        .apply-card { background: #fff; border: 1px solid #eee; padding: 12px; border-radius: 8px; margin-bottom: 10px; position: relative; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .btn-add { background: white; color: var(--tenimyu-blue); border: 1.5px dashed var(--tenimyu-blue); cursor: pointer; font-weight: bold; margin-bottom: 5px; }
-        .btn-draw { background: var(--tenimyu-blue); color: white; border: none; font-weight: bold; margin-top: 10px; cursor: pointer; font-size: 16px; transition: 0.2s; height: 50px; }
-        .btn-draw:hover { background: #00468c; }
-        
-        .result-summary { text-align: center; margin-top: 20px; padding: 20px; background: #fff; border: 2px solid #333; border-radius: 10px; display: none; }
-        .result-summary h2 { margin: 0 0 10px 0; font-size: 18px; color: #333; }
-        .result-summary .price { font-size: 26px; font-weight: bold; color: #e60000; margin: 10px 0; }
-        .btn-tweet { background: #000; color: white; border: none; font-weight: bold; margin-top: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 12px; border-radius: 6px; font-size: 14px; }
-        
-        .result-item { padding: 15px; margin-top: 10px; border-radius: 6px; border-left: 6px solid #ccc; background: #f9f9f9; cursor: pointer; font-size: 14px; line-height: 1.5; }
-        .result-item.win { border-left-color: #ff4500; background: #fff; border: 1px solid #ffcdb2; border-left: 6px solid #ff4500; }
-        .aisle-badge { background: var(--aisle-color); color: #000; padding: 2px 6px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-left: 5px; }
-        
-        #venue-map { width: 100%; height: 500px; background: var(--bg-dark); margin-top: 20px; position: relative; display: none; border-radius: 10px; border: 4px solid #333; overflow-x: auto; }
-        .stage-box { width: 40%; height: 20px; background: #ddd; margin: 0 auto; text-align: center; font-size: 10px; line-height: 20px; border-radius: 0 0 8px 8px; font-weight: bold; color: #333; }
-        #seats-container { position: relative; width: 320px; height: 100%; margin: 0 auto; }
-        .seat { position: absolute; width: 4px; height: 4px; background: #333; border-radius: 1px; }
-        .seat.selected { background: var(--win-color); box-shadow: 0 0 10px var(--win-color); width: 6px; height: 6px; z-index: 10; border-radius: 50%; }
-        .map-info { position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.85); color: white; font-size: 12px; text-align: center; padding: 10px 0; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>舞台チケット当選シミュレーター</title>
+<style>
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5; color: #333; margin: 0; padding: 0; }
+    .header { background-color: #ffcc00; color: #000; padding: 15px 20px; text-align: center; font-weight: bold; font-size: 1.2em; border-bottom: 3px solid #e6b800; }
+    .container { max-width: 800px; margin: 20px auto; padding: 0 10px; }
+    
+    .disclaimer {
+        background-color: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeeba;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 0.9em;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    .app-form { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 4px solid #333; }
+    .app-header { font-size: 1.1em; font-weight: bold; margin-bottom: 15px; display: flex; justify-content: space-between; }
+    .remove-btn { background-color: #eee; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.9em; }
+    .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+    .form-group { flex: 1; }
+    label { display: block; margin-bottom: 5px; font-size: 0.9em; font-weight: bold; }
+    select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 1em; box-sizing: border-box;}
+    .add-btn { display: block; width: 100%; padding: 15px; background-color: #fff; border: 2px dashed #ccc; border-radius: 8px; font-size: 1.1em; font-weight: bold; cursor: pointer; margin-bottom: 30px; }
+    .submit-btn { display: block; width: 100%; padding: 15px; background-color: #e60012; color: #fff; border: none; border-radius: 8px; font-size: 1.2em; font-weight: bold; cursor: pointer; margin-bottom: 40px; }
+    
+    #result-container { display: none; }
+    .result-card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; border-left: 5px solid #ccc; }
+    .result-card.win { border-left-color: #e60012; }
+    .win-title { color: #e60012; font-weight: bold; font-size: 1.2em; margin-bottom: 10px; }
+    .ticket-details { font-size: 0.95em; line-height: 1.6; }
+    .aisle-badge { display: inline-block; background-color: #ffcc00; color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.85em; font-weight: bold; margin-left: 10px; }
+    .price-info { margin-top: 10px; font-weight: bold; color: #e60012; border-top: 1px dashed #ccc; padding-top: 10px; }
+    
+    .summary-card {
+        background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); margin-top: 30px; margin-bottom: 40px; border: 2px solid #ffcc00; text-align: center;
+    }
+    .summary-card h3 { margin-top: 0; color: #333; font-size: 1.4em; }
+    .summary-stat { font-size: 1.1em; margin-bottom: 10px; }
+    .summary-stat strong { color: #e60012; font-size: 1.4em; }
+    
+    .x-share-btn {
+        display: inline-block;
+        background-color: #000;
+        color: #fff;
+        text-decoration: none;
+        padding: 12px 25px;
+        border-radius: 30px;
+        font-size: 1.1em;
+        font-weight: bold;
+        margin-top: 15px;
+        transition: 0.2s;
+    }
+    .x-share-btn:hover { background-color: #333; }
+</style>
 </head>
 <body>
+
+<div class="header">舞台チケット当選シミュレーター</div>
+
 <div class="container">
-    <h1>TICKET SIMULATOR</h1>
-    <div class="setup-area">
-        <label style="font-size: 12px; font-weight: bold; color: #555;">先行区分を選択</label>
-        <select id="entry-type" onchange="resetApplies()">
-            <option value="TSC">TSC先行</option>
-            <option value="TENIMO">テニモ先行</option>
-            <option value="PLAYGUIDE">一般先行</option>
-            <option value="TODAY">当日券</option>
-        </select>
-    </div>
-    
-    <div id="apply-list"></div>
-    <button class="btn-add" id="add-btn">＋ 公演を追加</button>
-    <button class="btn-draw" id="draw-btn">抽選を実行する</button>
-    
-    <div id="summary-area" class="result-summary">
-        <h2 id="summary-title">抽選結果サマリー</h2>
-        <div id="summary-text" style="font-weight: bold;"></div>
-        <div class="price" id="summary-price"></div>
-        <a href="#" id="tweet-btn" class="btn-tweet" target="_blank">結果をポストする</a>
+    <div class="disclaimer">
+        ※本シミュレーターはあくまでもお遊びです。<br>実際の当選確率・アルゴリズムをシミュレートするものではありません。
     </div>
 
-    <div id="results-area"></div>
-    
-    <div id="venue-map">
-        <div class="stage-box">STAGE</div>
-        <div id="seats-container"></div>
-        <div class="map-info" id="map-text"></div>
-    </div>
+    <div id="forms-wrapper"></div>
+    <button class="add-btn" onclick="addForm()">＋ 公演を追加する（最大10公演）</button>
+    <button class="submit-btn" id="submit-btn" onclick="startSimulation()">抽選結果を確認する</button>
+    <div id="result-container"></div>
 </div>
 
 <script>
-// --- 会場構成 ---
-const VENUE_DATA = {
-    "SEINENKAN": { name: "日本青年館ホール", blocks: [
-        { id: "1階前方L", r: 8, c: 10, x: 30, y: 40, area: "F" }, { id: "1階前方C", r: 8, c: 18, x: 100, y: 40, area: "F" }, { id: "1階前方R", r: 8, c: 10, x: 220, y: 40, area: "F" },
-        { id: "1階後方L", r: 11, c: 10, x: 30, y: 110, area: "B" }, { id: "1階後方C", r: 11, c: 18, x: 100, y: 110, area: "B" }, { id: "1階後方R", r: 11, c: 10, x: 220, y: 110, area: "B" },
-        { id: "2階席", r: 10, c: 38, x: 45, y: 220, area: "U" }
-    ]},
-    "TACHIKAWA": { name: "TACHIKAWA STAGE GARDEN", blocks: [
-        { id: "1階前方", r: 10, c: 26, x: 80, y: 40, area: "F" }, { id: "1階後方", r: 15, c: 26, x: 80, y: 120, area: "B" },
-        { id: "2階サイドL", r: 15, c: 4, x: 20, y: 40, area: "S" }, { id: "2階サイドR", r: 15, c: 4, x: 270, y: 40, area: "S" },
-        { id: "2階センター", r: 8, c: 26, x: 80, y: 240, area: "U" }
-    ]},
-    "KARIYA": { name: "刈谷総合文化センター", blocks: [
-        { id: "前方L", r: 10, c: 8, x: 40, y: 40, area: "F" }, { id: "前方C", r: 10, c: 18, x: 90, y: 40, area: "F" }, { id: "前方R", r: 10, c: 8, x: 210, y: 40, area: "F" },
-        { id: "サイドL", r: 15, c: 3, x: 15, y: 120, area: "S" }, { id: "サイドR", r: 15, c: 3, x: 265, y: 120, area: "S" },
-        { id: "中央C", r: 15, c: 18, x: 90, y: 120, area: "B" }, { id: "後方C", r: 10, c: 20, x: 90, y: 240, area: "U" }
-    ]},
-    "BRILLIA": { name: "大阪(箕面) Brillia Hall", blocks: [
-        { id: "1階席", r: 20, c: 32, x: 60, y: 40, area: "F" },
-        { id: "2階席", r: 6, c: 32, x: 60, y: 190, area: "U" }, { id: "3階席", r: 6, c: 32, x: 60, y: 240, area: "U" }
-    ]},
-    "KURE": { name: "広島 呉信用金庫ホール", blocks: [
-        { id: "1階前方", r: 10, c: 30, x: 70, y: 40, area: "F" }, { id: "1階後方", r: 12, c: 30, x: 70, y: 120, area: "B" }, { id: "2階席", r: 8, c: 32, x: 60, y: 220, area: "U" }
-    ]},
-    "FUKUOKA": { name: "福岡市民ホール", blocks: [
-        { id: "1階センター", r: 25, c: 20, x: 100, y: 40, area: "F" }, { id: "1階サイド", r: 25, c: 20, x: 30, y: 40, area: "S" },
-        { id: "2階席", r: 8, c: 40, x: 40, y: 230, area: "U" }, { id: "3階席", r: 6, c: 40, x: 40, y: 290, area: "U" }
-    ]}
-};
-
-const PROB_BASE = {
-    TSC: { "SEINENKAN": {N:45,W:25,F:10}, "TACHIKAWA": {N:50,W:30,GF:13}, "KARIYA": {N:65,W:35,F:10}, "BRILLIA": {N:55,W:35,F:10}, "KURE": {N:70,W:35,F:10}, "FUKUOKA": {N:70,W:35,F:10} },
-    TENIMO: { "SEINENKAN": {N:10,W:5,F:3}, "TACHIKAWA": {N:10,W:3,GF:2}, "KARIYA": {N:20,W:5,F:4}, "BRILLIA": {N:17,W:12,F:3}, "KURE": {N:20,W:5,F:6}, "FUKUOKA": {N:20,W:5,F:5} }
-};
-
-let applyCount = 0;
-const TICKET_PRICE = 7800;
-const SYSTEM_FEE = 165; 
-
-function resetApplies() { 
-    document.getElementById('apply-list').innerHTML = ''; 
-    applyCount = 0; 
-    document.getElementById('summary-area').style.display = 'none';
-    document.getElementById('results-area').innerHTML = '';
-    document.getElementById('venue-map').style.display = 'none';
-    addApply(); 
-}
-
-function addApply() {
-    if (applyCount >= 10) return;
-    const entry = document.getElementById('entry-type').value;
-    applyCount++;
-    const card = document.createElement('div'); card.className = 'apply-card';
-    card.innerHTML = `<small style="color:#888;">第${applyCount}希望</small>
-        <div class="grid">
-        <select class="v-sel">${Object.keys(VENUE_DATA).map(k=>`<option value="${k}">${VENUE_DATA[k].name}</option>`).join('')}</select>
-        <select class="c-sel" ${entry==='TODAY'?'disabled':''}>${[1,2,3,4].map(n=>`<option value="${n}">${n}枚</option>`).join('')}</select>
-        <select class="d-sel" onchange="toggleT(this)"><option value="W">休日</option><option value="N">平日</option></select>
-        <select class="t-sel" onchange="checkMaxTickets(this)"><option value="N">通常</option><option value="F">千秋楽</option></select>
-        </div>`;
-    document.getElementById('apply-list').appendChild(card);
-}
-
-function toggleT(s){
-    const t = s.parentElement.querySelector('.t-sel'); 
-    t.innerHTML= s.value==="N" ? '<option value="N">通常</option>' : '<option value="N">通常</option><option value="F">千秋楽</option><option value="GF">大千秋楽</option>';
-    checkMaxTickets(t);
-}
-
-function checkMaxTickets(t){
-    const c = t.parentElement.querySelector('.c-sel');
-    if(t.value==="F" || t.value==="GF"){
-        if(parseInt(c.value)>2) c.value="2"; 
-        Array.from(c.options).forEach(o => o.disabled = parseInt(o.value)>2);
-    } else {
-        Array.from(c.options).forEach(o => o.disabled = false);
-    }
-}
-
-document.getElementById('add-btn').onclick = addApply;
-addApply();
-
-function generateSeat(vKey, entry, num) {
-    const v = VENUE_DATA[vKey];
-    for(let attempt = 0; attempt < 100; attempt++) {
-        let blocks = v.blocks.map((bl, i) => ({...bl, idx: i}));
-        if (entry === "TSC") blocks = blocks.filter(bl => bl.area !== "S");
-        else if (entry === "TENIMO") blocks = blocks.map(bl => ({...bl, w: bl.area === "F" ? 1 : 10}));
-        else if (entry === "PLAYGUIDE") blocks = blocks.map(bl => ({...bl, w: bl.area === "S" ? 25 : (bl.area === "F" ? 1 : 10)}));
-        else if (entry === "TODAY") blocks = blocks.filter(bl => bl.area !== "F");
-
-        const tw = blocks.reduce((s, bl) => s + (bl.w || 1), 0);
-        let rand = Math.random() * tw;
-        const b = blocks.find(bl => (rand -= (bl.w || 1)) <= 0);
-
-        let r = (entry === "TODAY") ? Math.floor(Math.random() * b.r) + 1 : 
-                (entry === "TSC" && b.area === "U" ? Math.floor(Math.random() * (b.r - 1)) + 1 : 
-                (b.area === "F" ? Math.floor(Math.random() * (b.r - 1)) + 2 : Math.floor(Math.random() * b.r) + 1));
-        
-        let c = Math.floor(Math.random() * (b.c - num + 1)) + 1;
-        let isAisle = (c === 1 || (c + num - 1) === b.c);
-        if ((entry === "TENIMO" || entry === "PLAYGUIDE" || entry === "TODAY") && isAisle && Math.random() < 0.8) continue;
-        return { blockIdx: b.idx, blockName: b.id, r, c, num, isAisle };
-    }
-}
-
-document.getElementById('draw-btn').onclick = function() {
-    const entryEl = document.getElementById('entry-type');
-    const entry = entryEl.value;
-    const entryName = entryEl.options[entryEl.selectedIndex].text;
-    const area = document.getElementById('results-area');
-    area.innerHTML = '';
-    
-    let winCount = 0;
-    let totalTickets = 0;
-    const cards = document.querySelectorAll('.apply-card');
-    
-    cards.forEach(card => {
-        const vKey = card.querySelector('.v-sel').value;
-        const pType = card.querySelector('.t-sel').value;
-        const dType = card.querySelector('.d-sel').value;
-        const num = (entry === 'TODAY') ? 1 : parseInt(card.querySelector('.c-sel').value);
-        
-        let base;
-        if (entry === "TODAY") base = 1;
-        else {
-            let lp = pType === "N" ? dType : pType;
-            if (entry === "TSC" || entry === "TENIMO") base = PROB_BASE[entry][vKey][lp] || 0;
-            else if (entry === "PLAYGUIDE") base = (PROB_BASE["TENIMO"][vKey][lp] || 0) * 1.2;
+    // --- 最新更新版の当選確率を反映 ---
+    const probabilities = {
+        "日本青年館ホール": { 
+            "平日": { "TSC": 30, "テニモ": 15, "PG": 15 }, 
+            "休日": { "TSC": 20, "テニモ": 5, "PG": 5 }, 
+            "千秋楽": { "TSC": 8, "テニモ": 3, "PG": 3 } 
+        },
+        "東京建物 Brillia HALL 箕面": { 
+            "平日": { "TSC": 35, "テニモ": 20, "PG": 20 }, 
+            "休日": { "TSC": 23, "テニモ": 5, "PG": 5 }, 
+            "千秋楽": { "TSC": 15, "テニモ": 3, "PG": 3 } 
+        },
+        "呉信用金庫ホール": { 
+            "平日": { "TSC": 45, "テニモ": 20, "PG": 20 }, 
+            "休日": { "TSC": 30, "テニモ": 10, "PG": 10 }, 
+            "千秋楽": { "TSC": 15, "テニモ": 5, "PG": 5 } 
+        },
+        "刈谷市総合文化センター": { 
+            "平日": { "TSC": 40, "テニモ": 20, "PG": 20 }, 
+            "休日": { "TSC": 23, "テニモ": 10, "PG": 10 }, 
+            "千秋楽": { "TSC": 10, "テニモ": 5, "PG": 5 } 
+        },
+        "福岡市民ホール": { 
+            "平日": { "TSC": 43, "テニモ": 20, "PG": 20 }, 
+            "休日": { "TSC": 30, "テニモ": 10, "PG": 10 }, 
+            "千秋楽": { "TSC": 10, "テニモ": 5, "PG": 5 } 
+        },
+        "立川ステージガーデン": { 
+            "平日": { "TSC": 25, "テニモ": 12, "PG": 12 }, 
+            "休日": { "TSC": 9, "テニモ": 10, "PG": 10 }, 
+            "千秋楽": { "TSC": 3, "テニモ": 2, "PG": 2 } 
         }
+    };
 
-        let finalProb = (base * [1.0, 1.0, 0.9, 0.75, 0.6][num]) / 100;
-        const isWin = Math.random() < finalProb;
-
-        const res = document.createElement('div');
-        res.className = `result-item ${isWin ? 'win' : ''}`;
-        if (isWin) {
-            winCount++;
-            totalTickets += num;
-            const seat = generateSeat(vKey, entry, num);
-            res.innerHTML = `<strong>【当選】</strong> ${VENUE_DATA[vKey].name} (${num}枚) ${seat.isAisle?'<span class="aisle-badge">通路席</span>':''}<br><small>座席詳細: ${seat.blockName} ${seat.r}列 ${seat.c}番〜 (座席表を表示)</small>`;
-            res.onclick = () => showMap(vKey, seat);
-        } else {
-            res.innerHTML = `<strong>【落選】</strong> ${VENUE_DATA[vKey].name} (${num}枚)<br><small>チケットをご用意することができませんでした</small>`;
+    // 座席・ブロック定義（変更なし）
+    const venueLayouts = {
+        "福岡市民ホール": {
+            "1階席": { maxSeats: 52, rows: [
+                ...Array.from({length: 11}, (_, i) => {
+                    const r = i + 1;
+                    const s = (r===1)?17 : (r===2)?12 : (r===3)?9 : (r===4)?8 : (r===5)?7 : (r===6)?6 : (r===7)?5 : (r===8)?5 : (r===9)?4 : 3;
+                    const e = (r===1)?36 : (r===2)?41 : (r===3)?44 : (r===4)?45 : (r===5)?46 : (r===6)?47 : (r===7)?48 : (r===8)?48 : (r===9)?49 : 50;
+                    const innerAisle = (r % 2 !== 0) ? 36 : 35;
+                    return [`${r}`, s, e, [s, e, 17, innerAisle], []];
+                }),
+                ["12", 7, 46, Array.from({length: 46}, (_,i)=>i+1), []],
+                ["13", 17, 36, Array.from({length: 36}, (_,i)=>i+1), []],
+                ["14", 2, 51, Array.from({length: 51}, (_,i)=>i+1), []],
+                ...Array.from({length: 15}, (_, i) => {
+                    const r = i + 15;
+                    const innerAisles = (r % 2 !== 0) ? [16,17,35,37] : [16,17,36,37];
+                    return [`${r}`, (r>=22)?((r>=24)?((r>=26)?((r>=28)?8:6):4):2):1, (r>=22)?((r>=24)?((r>=26)?((r>=28)?45:47):49):51):52, [1,52, ...innerAisles], []];
+                }),
+                ["30", 17, 36, [17, 36], []], ["31", 17, 35, [17, 35], []], ["32", 17, 36, Array.from({length: 36}, (_,i)=>i+1), []]
+            ]},
+            "2階席": { maxSeats: 50, rows: [
+                ...Array.from({length: 9}, (_, i) => {
+                    const r = i + 1;
+                    let hidden = (r<=3) ? [[3,48]] : (r<=6) ? [[6,45]] : (r===7) ? [[7,44]] : [[6,44]];
+                    return [`2階サイド${r}`, 1, 50, [1, 50], hidden];
+                }),
+                ...Array.from({length: 8}, (_, i) => {
+                    const r = i + 10;
+                    const s = (r===10)?1:(r===11)?3:(r===12)?4:(r===13)?6:(r===14)?7:(r===15)?9:16;
+                    const e = (r===10)?50:(r===11)?48:(r===12)?47:(r===13)?45:(r===14)?44:(r===15)?42:(r===16)?34:35;
+                    const innerAisle = (r % 2 !== 0) ? 35 : 34;
+                    return [`${r}`, s, e, [s, e, 15, 16, innerAisle, 36], []];
+                })
+            ]},
+            "3階席": { maxSeats: 48, rows: [
+                ...Array.from({length: 9}, (_, i) => {
+                    const r = i + 1;
+                    let hidden = (r<=3) ? [[4,45]] : (r===4||r===5||r===7||r===8) ? [[6,43]] : [[5,44]];
+                    return [`3階サイド${r}`, 1, 48, [1, 48], hidden];
+                }),
+                ...Array.from({length: 7}, (_, i) => {
+                    const r = i + 10;
+                    const s = (r===10)?1:(r===11)?3:(r===12)?4:(r===13)?6:(r===14)?7:(r===15)?9:16;
+                    const e = (r===10)?48:(r===11)?46:(r===12)?45:(r===13)?43:(r===14)?41:(r===15)?33:32;
+                    return [`${r}`, s, e, [s, e, 15, 16, 33, 34, 35], []];
+                })
+            ]}
+        },
+        "日本青年館ホール": {
+            "1階席": { maxSeats: 49, rows: [
+                ["1A", 16, 34, [16, 34], []],
+                ...["1B","1C","1D","1E","1F","1G","1H"].map((char, i) => {
+                    const starts = [11,10,8,7,5,4,4]; const ends = [39,40,42,43,45,46,46];
+                    return [char, starts[i], ends[i], [starts[i], ends[i], 15, 16, 34, 35], []];
+                }),
+                ["1I", 3, 47, Array.from({length: 47}, (_,i)=>i+1), []],
+                ["1J", 2, 48, Array.from({length: 48}, (_,i)=>i+1), []],
+                ...["1K","1L","1M","1N","1O","1P","1Q","1R","1S"].map(char => [char, 1, 49, [1, 49, 15, 16, 34, 35], []])
+            ]},
+            "2階席": { maxSeats: 49, rows: [
+                ["2A", 1, 49, [1, 49, 15, 16, 34, 35], []],
+                ["2B", 1, 49, [1, 49, 15, 16, 33, 35], []],
+                ["2C", 1, 49, [1, 49, 15, 16, 34, 35], []],
+                ["2D", 1, 49, [1, 49, 15, 16, 33, 35], []],
+                ["2E", 1, 49, Array.from({length: 49}, (_,i)=>i+1), []],
+                ["2F", 2, 48, Array.from({length: 48}, (_,i)=>i+1), []],
+                ["2G", 1, 49, [1, 49, 15, 16, 34, 35], []],
+                ["2H", 1, 49, [1, 49, 15, 16, 33, 35], []],
+                ["2I", 1, 49, [1, 49, 13, 37], []],
+                ["2J", 1, 49, [1, 49, 12, 38], []]
+            ]}
+        },
+        "東京建物 Brillia HALL 箕面": {
+            "1階席": { maxSeats: 50, rows: [
+                ["1", 17, 34, [17, 34], []],
+                ...Array.from({length: 9}, (_, i) => {
+                    const r = i + 2; const starts = [13,12,12,11,10,9,8,7,7]; const ends = [38,39,39,40,41,42,43,44,44];
+                    const aisles = (r%2===0) ? [starts[i], ends[i], 16,17,33,35] : [starts[i], ends[i], 16,17,34,35];
+                    return [`${r}`, starts[i], ends[i], aisles, []];
+                }),
+                ["11", 8, 44, Array.from({length: 44}, (_,i)=>i+1), []],
+                ["12", 5, 43, Array.from({length: 43}, (_,i)=>i+1), []],
+                ...Array.from({length: 12}, (_, i) => {
+                    const r = i + 13; const starts = [5,4,4,4,3,3,2,2,1,1,1,2]; const ends = [46,47,47,47,48,48,49,49,50,50,50,49];
+                    const aisles = (r%2===0) ? [starts[i], ends[i], 16,17,33,35] : [starts[i], ends[i], 16,17,34,35];
+                    return [`${r}`, starts[i], ends[i], aisles, []];
+                })
+            ]},
+            "2階席": { maxSeats: 56, rows: [
+                ...Array.from({length: 9}, (_, i) => {
+                    const r = i + 1; const starts = (r<=3)?4:(r===4)?5:(r===5)?3:(r<=8)?2:1; const ends = (r<=3)?53:(r<=5)?54:(r<=8)?55:56;
+                    const aisles = (r%2===0) ? [starts, ends, 19,20,36,38] : [starts, ends, 19,20,37,38];
+                    return [`${r}`, starts, ends, aisles, []];
+                })
+            ]}
+        },
+        "立川ステージガーデン": {
+            "1F": { maxSeats: 36, rows: Array.from({length: 28}, (_, i) => {
+                const r = i + 1; 
+                let aisles = [1, 8, 9, 28, 29, 36];
+                if (r === 14 || r === 15) aisles = Array.from({length: 36}, (_,x)=>x+1);
+                return [`${r}`, 1, 36, aisles, []];
+            })},
+            "2F": { maxSeats: 48, rows: [
+                ...Array.from({length: 5}, (_, i) => [`L${i+1}`, 1, 47, [12,13,23,24,34,35], [[40,47]]]),
+                ...Array.from({length: 7}, (_, i) => [`C${i+1}`, 1, 48, [1,48, 14,15, 34,35], (i===0)?[[1,9],[40,48]]:(i===1)?[[1,7],[42,48]]:[]]),
+                ...Array.from({length: 5}, (_, i) => [`R${i+1}`, 1, 47, [13,14,24,25,35,36], []])
+            ]},
+            "3F": { maxSeats: 60, rows: [
+                ...Array.from({length: 4}, (_, i) => [`L${i+1}`, 1, 43, [2,3,16,17,30,31], []]),
+                ...Array.from({length: 8}, (_, i) => {
+                    const r = i + 1;
+                    let aisles = (r<=3) ? [20,21,40,41] : (r===4) ? [1,24,37,60] : (r===5||r===6) ? Array.from({length:60},(_,x)=>x+1) : [17,18];
+                    return [`C${r}`, 1, 60, aisles, (r===1)?[[1,4],[57,60]]:(r===2)?[[1,2],[59,60]]:[]];
+                }),
+                ...Array.from({length: 4}, (_, i) => [`R${i+1}`, 1, 44, [14,15,28,29,42,43], []])
+            ]}
+        },
+        "刈谷市総合文化センター": {
+            "1階席": { maxSeats: 50, rows: [
+                ["1", 19, 31, [19, 31], []],
+                ...Array.from({length: 8}, (_, i) => {
+                    const r = i + 2; const starts = [14,12,11,10,8,7,5,4]; const ends = [37,39,40,41,43,44,46,47];
+                    return [`${r}`, starts[i], ends[i], [starts[i], ends[i], 18, 19, 31, 32, 33], []];
+                }),
+                ["10", 10, 41, Array.from({length: 41}, (_,i)=>i+1), []],
+                ["11", 5, 46, Array.from({length: 46}, (_,i)=>i+1), []],
+                ["12", 5, 46, [5, 46, 18, 19, 31, 33], []],
+                ...Array.from({length: 8}, (_, i) => {
+                    const r = i + 13; const starts = (r===13)?3:(r<=18)?2:1; const ends = (r===13)?48:(r<=18)?49:50;
+                    return [`${r}`, starts, ends, [starts, ends, 4, 5, 18, 19, 31, 32, 33, 46, 47], []];
+                }),
+                ["21", 5, 46, Array.from({length: 46}, (_,i)=>i+1), []],
+                ...Array.from({length: 7}, (_, i) => {
+                    const r = i + 22; const starts = (r<=25)?1:2; const ends = (r<=25)?50:49;
+                    return [`${r}`, starts, ends, [starts, ends, 4, 5, 18, 19, 31, 32, 33, 46], []];
+                })
+            ]},
+            "2階席": { maxSeats: 50, rows: [
+                ["1", 5, 46, [5, 46, 18, 19, 32, 33], []],
+                ...Array.from({length: 6}, (_, i) => {
+                    const r = i + 2; const starts = (r===7)?2:1; const ends = (r===7)?49:50;
+                    return [`${r}`, starts, ends, [starts, ends, 4, 5, 18, 19, 31, 32, 33, 46, 47], []];
+                })
+            ]}
+        },
+        "呉信用金庫ホール": {
+            "1階席": { maxSeats: 56, rows: [
+                ...["A","B","C","D","E","F","G","H","I","J"].map((char, i) => {
+                    const starts = [18,16,14,13,11,11,9,9,8,7]; const ends = [39,41,43,44,46,46,48,48,49,50];
+                    return [char, starts[i], ends[i], [starts[i], ends[i], 10, 11, 22, 23, 34, 35, 46, 47], []];
+                }),
+                ["K", 6, 46, Array.from({length: 46}, (_,i)=>i+1), []],
+                ["L", 5, 51, Array.from({length: 51}, (_,i)=>i+1), []],
+                ...["M","N","O","P","Q","R","S","T","U","V","W"].map((char, i) => {
+                    const starts = [5,5,4,3,2,1,1,1,1,1,1]; const ends = [52,52,53,54,55,56,56,56,56,56,56];
+                    return [char, starts[i], ends[i], [starts[i], ends[i], 10, 11, 22, 23, 34, 35, 46, 47], []];
+                }),
+                ["X", 2, 55, Array.from({length: 55}, (_,i)=>i+1), []]
+            ]},
+            "2階席": { maxSeats: 64, rows: [
+                ...["2A","2B","2C","2D"].map((char, i) => {
+                    const starts = (char==="2A")?9:10; const ends = (char==="2A")?64:63;
+                    return [char, starts, ends, [starts, ends, 18, 19, 30, 31, 42, 43, 54, 55], []];
+                }),
+                ["2E", 19, 54, [19, 54, 30, 31, 42, 43], []],
+                ["2F", 19, 54, Array.from({length: 54}, (_,i)=>i+1), []],
+                ["2G", 19, 54, Array.from({length: 54}, (_,i)=>i+1), []],
+                ...["2H","2I","2J"].map((char) => [char, 19, 54, [19, 54, 30, 31, 42, 43], []]),
+                ["2K", 13, 60, [13, 60, 18, 19, 30, 31, 42, 43], []],
+                ["2L", 14, 59, [14, 59, 18, 19, 30, 31, 42, 43], []]
+            ]}
         }
-        area.appendChild(res);
-    });
+    };
 
-    const totalCost = (totalTickets * TICKET_PRICE) + ((entry === 'TENIMO' || entry === 'PLAYGUIDE') ? totalTickets * SYSTEM_FEE : 0);
-    const summaryArea = document.getElementById('summary-area');
-    summaryArea.style.display = 'block';
+    const sourceMap = { "TSC": "FC先行", "テニモ": "モバイル先行", "PG": "一般先行" };
+    const venueTwitterMap = {
+        "日本青年館ホール": "【青年舘】",
+        "立川ステージガーデン": "【立川】",
+        "東京建物 Brillia HALL 箕面": "【大阪】",
+        "福岡市民ホール": "【福岡】",
+        "刈谷市総合文化センター": "【愛知】",
+        "呉信用金庫ホール": "【広島】"
+    };
+
+    let formCount = 0;
+    const MAX_FORMS = 10;
+    const TICKET_PRICE = 7800;
+
+    window.onload = () => { addForm(); };
+
+    function addForm() {
+        if (formCount >= MAX_FORMS) return;
+        formCount++;
+        const formHtml = `
+            <div class="app-form" id="form-${formCount}">
+                <div class="app-header"><span>第${formCount}希望</span>${formCount > 1 ? `<button class="remove-btn" onclick="removeForm(${formCount})">削除</button>` : ''}</div>
+                <div class="form-row">
+                    <div class="form-group"><label>会場</label><select class="input-venue">
+                        <option value="日本青年館ホール">日本青年館ホール</option><option value="立川ステージガーデン">立川ステージガーデン</option>
+                        <option value="東京建物 Brillia HALL 箕面">東京建物 Brillia HALL 箕面</option><option value="福岡市民ホール">福岡市民ホール</option>
+                        <option value="刈谷市総合文化センター">刈谷市総合文化センター</option><option value="呉信用金庫ホール">呉信用金庫ホール</option>
+                    </select></div>
+                    <div class="form-group"><label>日程</label><select class="input-date"><option value="平日">平日公演</option><option value="休日">休日公演</option><option value="千秋楽">千秋楽</option></select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>申込み枠</label><select class="input-source">
+                        <option value="TSC">FC先行</option><option value="テニモ">モバイル先行</option><option value="PG">一般先行</option>
+                    </select></div>
+                    <div class="form-group"><label>枚数</label><select class="input-tickets">
+                        <option value="1">1枚（単番）</option><option value="2">2枚（連番）</option><option value="3">3枚（連番）</option><option value="4">4枚（連番）</option>
+                    </select></div>
+                </div>
+            </div>`;
+        document.getElementById('forms-wrapper').insertAdjacentHTML('beforeend', formHtml);
+        updateFormNumbers();
+    }
+
+    function removeForm(id) { document.getElementById(`form-${id}`).remove(); formCount--; updateFormNumbers(); }
+    function updateFormNumbers() { document.querySelectorAll('.app-form').forEach((form, index) => { form.querySelector('.app-header span').innerText = `第${index + 1}希望`; }); }
     
-    document.getElementById('summary-text').innerText = `${cards.length}公演中 ${winCount}公演 当選 (計${totalTickets}枚)`;
-    document.getElementById('summary-price').innerText = winCount > 0 ? `合計決済額: ¥${totalCost.toLocaleString()}` : "決済なし";
+    function startSimulation() {
+        document.getElementById('result-container').style.display = 'none'; 
+        processResults();
+    }
 
-    let txt = `【テニミュ座席シミュレーター】\n${entryName}の結果：${cards.length}公演中【${winCount}公演】当選しました！\n💸合計決済額：${totalCost.toLocaleString()}円\n\n#テニミュ座席シミュレーター\n`;
-    document.getElementById('tweet-btn').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`;
-};
+    function getRandomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function toFullWidth(str) { return str.toString().replace(/[A-Za-z0-9]/g, s => String.fromCharCode(s.charCodeAt(0) + 0xFEE0)); }
+    function toCircleNum(floorStr) {
+        if (floorStr.includes("1")) return "①階";
+        if (floorStr.includes("2")) return "②階";
+        if (floorStr.includes("3")) return "③階";
+        return floorStr;
+    }
 
-function showMap(vKey, seat) {
-    const map = document.getElementById('venue-map');
-    const container = document.getElementById('seats-container');
-    map.style.display = 'block'; container.innerHTML = '';
-    VENUE_DATA[vKey].blocks.forEach((b, bIdx) => {
-        for (let ri = 0; ri < b.r; ri++) {
-            for (let ci = 0; ci < b.c; ci++) {
-                const s = document.createElement('div'); s.className = 'seat';
-                s.style.top = (b.y + ri * 6) + 'px'; s.style.left = (b.x + ci * 6) + 'px';
-                if (bIdx === seat.blockIdx && ri === seat.r - 1 && ci >= seat.c - 1 && ci < seat.c - 1 + seat.num) s.className = 'seat selected';
-                container.appendChild(s);
+    function processResults() {
+        const container = document.getElementById('result-container');
+        container.innerHTML = '<h2>抽選結果</h2>';
+        container.style.display = 'block';
+
+        let totalWins = 0;
+        let totalCost = 0;
+        let aisleCount = 0;
+        let winDetailsList = [];
+        const forms = document.querySelectorAll('.app-form');
+
+        forms.forEach((form, index) => {
+            const venue = form.querySelector('.input-venue').value;
+            const date = form.querySelector('.input-date').value;
+            const source = form.querySelector('.input-source').value;
+            const tickets = parseInt(form.querySelector('.input-tickets').value);
+            const displaySource = sourceMap[source];
+
+            let baseProb = probabilities[venue][date][source] || 0;
+            if (tickets === 2) baseProb -= 5;
+            if (tickets === 3) baseProb -= 10;
+            if (baseProb < 1) baseProb = 1;
+
+            if ((Math.random() * 100) < baseProb) {
+                totalWins++;
+                const cost = TICKET_PRICE * tickets;
+                totalCost += cost;
+
+                const layout = venueLayouts[venue];
+                const floors = Object.keys(layout);
+                let selectedFloor = floors[0];
+                if ((source === "テニモ" || source === "PG") && floors.length > 1) {
+                    selectedFloor = floors[Math.floor(Math.random() * (floors.length - 1)) + 1];
+                }
+                const floorData = layout[selectedFloor];
+                
+                let rowIndex = getRandomInt(0, floorData.rows.length - 1);
+                if (source === "TSC") {
+                    rowIndex = getRandomInt(0, Math.floor(floorData.rows.length / 2));
+                    if (venue === "日本青年館ホール" && selectedFloor === "1階席") rowIndex = getRandomInt(2, Math.floor(floorData.rows.length / 2)); 
+                } else if (source === "PG") {
+                    rowIndex = getRandomInt(Math.floor(floorData.rows.length / 2), floorData.rows.length - 1);
+                }
+
+                const selectedRowDef = floorData.rows[rowIndex];
+                const rowLabel = selectedRowDef[0];
+                const sStart = selectedRowDef[1];
+                const sEnd = selectedRowDef[2];
+                const rAisles = selectedRowDef[3];
+                const rHidden = selectedRowDef[4];
+
+                let validStarts = [];
+                for(let s = sStart; s <= sEnd - tickets + 1; s++){
+                    let isValid = true;
+                    for(let i=0; i<tickets; i++) if(rHidden && rHidden.some(range => (s+i) >= range[0] && (s+i) <= range[1])) isValid = false;
+                    if(isValid) validStarts.push(s);
+                }
+                if(validStarts.length === 0) validStarts = [sStart];
+                let startSeat = validStarts[Math.floor(Math.random() * validStarts.length)];
+                
+                if ((tickets === 4 && Math.random() < 0.9) || (source === "TSC" && Math.random() < 0.3)) {
+                    let aisleStarts = validStarts.filter(s => {
+                        for(let i=0; i<tickets; i++) if(rAisles.includes(s+i)) return true;
+                        return false;
+                    });
+                    if (aisleStarts.length > 0) startSeat = aisleStarts[Math.floor(Math.random() * aisleStarts.length)];
+                }
+
+                const seatNumbers = Array.from({length: tickets}, (_, i) => startSeat + i);
+                const containsAisle = seatNumbers.some(seat => rAisles.includes(seat));
+                if(containsAisle) aisleCount++;
+                
+                const twitterFloor = toCircleNum(selectedFloor);
+                const twitterRow = toFullWidth(rowLabel);
+                const twitterVenue = venueTwitterMap[venue] || venue;
+
+                winDetailsList.push({ venue: twitterVenue, date: date, source: displaySource, floor: twitterFloor, row: twitterRow, isAisle: containsAisle });
+
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="result-card win">
+                        <div class="win-title">第${index + 1}希望：チケットをご用意いたしました</div>
+                        <div class="ticket-details">
+                            <strong>${venue}</strong> ${containsAisle ? '<span class="aisle-badge">通路席あり！</span>' : ''}<br>
+                            ${date} / ${displaySource} / ${tickets}枚<br>
+                            座席：${selectedFloor} ${rowLabel}列 ${seatNumbers.join('番, ')}番
+                            <div class="price-info">代金：7,800円 × ${tickets}枚 = ${(TICKET_PRICE * tickets).toLocaleString()}円</div>
+                        </div>
+                    </div>
+                `);
+            } else {
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="result-card">
+                        <div class="lose-title">第${index + 1}希望：ご用意することができませんでした</div>
+                        <div class="ticket-details">会場：${venue} / ${date} / ${displaySource} / ${tickets}枚</div>
+                    </div>
+                `);
             }
-        }
-    });
-    document.getElementById('map-text').innerText = `${VENUE_DATA[vKey].name} : ${seat.blockName} ${seat.r}列 ${seat.c}番〜`;
-}
+        });
+
+        let tweetText = `舞台チケット当落結果！\n${forms.length}公演中 ${totalWins}公演当選🎉\n💸総額：${totalCost.toLocaleString()}円\n🏃‍♂️通路席当選：${aisleCount}枠\n\n【当選内訳】\n`;
+        if (totalWins > 0) {
+            winDetailsList.forEach(win => {
+                tweetText += `・${win.source}/${win.date}: ${win.venue} ${win.floor}${win.row}列 ${win.isAisle?"(通路)":""}\n`;
+            });
+        } else { tweetText += `全滅でした...\n`; }
+        tweetText += `\n#舞台チケット当選シミュレーター`;
+        
+        const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}`;
+
+        container.insertAdjacentHTML('beforeend', `
+            <div class="summary-card">
+                <h3>【総合結果】</h3>
+                <div class="summary-stat">応募公演数：${forms.length}公演中 <strong>${totalWins}公演当選</strong></div>
+                <div class="summary-stat">チケット代合計：<strong>${totalCost.toLocaleString()}円</strong></div>
+                <div class="summary-stat">通路席の当選：<strong>${aisleCount}枠</strong></div>
+                <p style="font-size:0.85em; color:#666;">※詳細はスクリーンショットを撮ってシェアしてね！</p>
+                <a href="${tweetUrl}" target="_blank" class="x-share-btn">𝕏で総合結果をポスト</a>
+            </div>
+        `);
+        container.scrollIntoView({ behavior: 'smooth' });
+    }
 </script>
 </body>
 </html>
